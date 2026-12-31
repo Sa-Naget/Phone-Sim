@@ -1,4 +1,4 @@
-// components/phone/Notes.tsx
+// components/apps/Notes.tsx
 'use client';
 
 import React, { useMemo, useState } from 'react';
@@ -13,14 +13,22 @@ interface ChecklistItem {
   checked: boolean;
 }
 
+interface NoteAttachment {
+  src: string;
+  alt: string;
+  caption?: string;
+}
+
 interface NoteEntry {
   id: string;
   title: string;
   preview: string;
-  updatedAt: string; // Display timestamp for list row
-  fullDateLabel: string; // Centered timestamp in detail view
+  updatedAt: string;
+  fullDateLabel: string;
   section: 'pinned' | 'today' | 'previous';
   folder: 'notes' | 'deleted';
+  authorAvatar?: string;
+  attachment?: NoteAttachment;
   isLocked?: boolean;
   passcode?: string;
   lockHint?: string;
@@ -33,52 +41,62 @@ const NOTES_DATA: NoteEntry[] = [
     id: 'note-secret-1231',
     title: 'do not open',
     preview: 'Locked Note',
-    updatedAt: '2:14 AM',
-    fullDateLabel: 'December 31, 2026 at 2:14 AM',
+    updatedAt: '11:19 PM',
+    fullDateLabel: 'December 31, 2026 at 11:19 PM',
     section: 'pinned',
     folder: 'notes',
+    authorAvatar: '/avatars/ruhesa.jpeg',
     isLocked: true,
     passcode: '1231',
-    lockHint: 'Hint: the night we swore we wouldn’t talk about it (MMDD)',
+    lockHint: 'Hint: the countdown date we swore we would not reopen (MMDD)',
+    attachment: {
+      src: '/images/countdown.png',
+      alt: 'Countdown reference image',
+      caption: 'Saved before the group call dropped',
+    },
     bodyParagraphs: [
       'If you somehow got past this, close the app. Seriously.',
-      'I never told agetta I actually kept the backup drive from the studio. When utami asked who wiped the October folder, I let everyone blame the auto-sync bug because I panicked.',
-      'The worst part is nora.exe probably already knows. She sent me that weird timestamp screenshot at 1:47 AM and hasn’t typed a single word since.',
-      'If the countdown hits zero before I explain everything, I’m deleting my main account and leaving the drive on agetta’s desk.',
+      'I never told Agetta I kept the raw camera roll from the studio night. When Utami asked who moved the October folder, Andika took the heat for the sync error and Zavanya stayed quiet.',
+      'If midnight hits before I explain what happened, I am archiving the thread and leaving the drive on Agetta’s desk.',
     ],
   },
   {
     id: 'note-unsent-apology',
-    title: 'unsent — to agetta',
-    preview: 'Hey, I know you said you didn’t want a long paragraph...',
-    updatedAt: '1:52 AM',
-    fullDateLabel: 'December 31, 2026 at 1:52 AM',
+    title: 'unsent — to Agetta',
+    preview: 'Hey, I know you said you did not want a long paragraph...',
+    updatedAt: '10:42 PM',
+    fullDateLabel: 'December 31, 2026 at 10:42 PM',
     section: 'pinned',
     folder: 'notes',
+    authorAvatar: '/avatars/agetta.jpeg',
     bodyParagraphs: [
-      'Hey, I know you said you didn’t want a long paragraph after last night, so I’m typing this here instead of sending it.',
-      'I wasn’t trying to dodge the group call. I saw utami’s message first and completely froze. Every time I think about explaining why I went quiet in November, it sounds like an excuse even in my own head.',
-      'You didn’t deserve to be left guessing whether I was mad at you. I’m not. I’m just terrible at admitting when I messed up first.',
-      'Anyway. Happy early New Year, I guess. Maybe I’ll actually hit send before morning.',
+      'Hey, I know you said you did not want a long paragraph after last night, so I am typing this here instead of sending it.',
+      'I was not trying to dodge your call. I saw Utami’s message first and froze. Every time I try to explain why I went quiet, it sounds like an excuse even to me.',
+      'You and Andika did not deserve to be left guessing. Maybe I will actually hit send after midnight.',
     ],
   },
   {
-    id: 'note-tonight-checklist',
+    id: 'note-before-midnight',
     title: 'Before Midnight (Dec 31)',
-    preview: 'Charge power bank to 100%, return utami’s hoodie...',
-    updatedAt: '11:40 PM',
-    fullDateLabel: 'December 30, 2026 at 11:40 PM',
+    preview: 'Charge power bank to 100%, return Utami’s hoodie...',
+    updatedAt: '9:15 PM',
+    fullDateLabel: 'December 31, 2026 at 9:15 PM',
     section: 'today',
     folder: 'notes',
+    authorAvatar: '/avatars/utami.jpeg',
+    attachment: {
+      src: '/images/page2-friends.jpeg',
+      alt: 'Friends photo',
+      caption: 'Rooftop crew checklist',
+    },
     bodyParagraphs: [
-      'Quick list before heading over to the rooftop:',
+      'Quick checks before the group meets up:',
     ],
     checklist: [
       { id: 'c1', text: 'Charge power bank to 100%', checked: true },
-      { id: 'c2', text: 'Return utami’s gray hoodie', checked: false },
-      { id: 'c3', text: 'Archive the old IG story highlights', checked: false },
-      { id: 'c4', text: 'Buy iced matcha & snacks for the ride', checked: true },
-      { id: 'c5', text: 'Talk to nora.exe about the 1:47 AM screenshot', checked: false },
+      { id: 'c2', text: 'Return Utami’s gray hoodie', checked: false },
+      { id: 'c3', text: 'Confirm Andika’s ride ETA', checked: true },
+      { id: 'c4', text: 'Check Zavanya’s voice note draft', checked: false },
     ],
   },
   {
@@ -86,31 +104,31 @@ const NOTES_DATA: NoteEntry[] = [
     title: '3am thoughts (ignore)',
     preview: 'Why does everyone in the group chat act like nothing changed...',
     updatedAt: 'Yesterday',
-    fullDateLabel: 'December 29, 2026 at 3:08 AM',
+    fullDateLabel: 'December 30, 2026 at 3:08 AM',
     section: 'previous',
     folder: 'notes',
+    authorAvatar: '/avatars/zavanya.jpeg',
     bodyParagraphs: [
-      'Why does everyone in the group chat act like nothing changed? Five seconds ago people were fighting in WhatsApp over a typo, and now we’re sending memes like it’s fine.',
-      'nora.exe hasn’t reacted to a single message all week, which honestly scares me more than when she yells.',
-      'I just want one normal weekend where nobody has to decode a song lyric on someone’s Instagram story.',
+      'Why does everyone in the group chat act like nothing changed? Five minutes ago we were arguing over a timestamp, and now we are trading photos like it is fine.',
+      'I just want one normal night where nobody has to decode a caption.',
     ],
   },
   {
     id: 'note-deleted-draft',
     title: 'old caption draft',
-    preview: 'some people only remember you when the Wi-Fi drops.',
+    preview: 'some people only remember you when the signal drops.',
     updatedAt: 'Dec 18',
     fullDateLabel: 'December 18, 2026 at 9:15 PM',
     section: 'previous',
     folder: 'deleted',
+    authorAvatar: '/avatars/andika.jpeg',
     bodyParagraphs: [
-      'some people only remember you when the Wi-Fi drops.',
-      '(Decided not to post this because utami would immediately ask who it was about.)',
+      'some people only remember you when the signal drops.',
+      '(Moved to Recently Deleted so Utami would not ask who it was about.)',
     ],
   },
 ];
 
-// Inline SVGs matching iOS Notes line weight
 const ChevronLeftIcon = ({ className = 'w-5 h-5' }: { className?: string }) => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className={className}>
     <path d="M15 18l-6-6 6-6" />
@@ -219,7 +237,6 @@ export default function Notes({ onClose }: NotesProps) {
     return initial;
   });
 
-  // Lock mechanic state
   const [unlockedIds, setUnlockedIds] = useState<Record<string, boolean>>({});
   const [showPasscodeModal, setShowPasscodeModal] = useState(false);
   const [enteredCode, setEnteredCode] = useState('');
@@ -248,9 +265,10 @@ export default function Notes({ onClose }: NotesProps) {
       const inFolder = activeFolder === 'all' ? true : note.folder === activeFolder;
       if (!inFolder) return false;
       if (!q) return true;
-      const bodyText = note.isLocked && !unlockedIds[note.id]
-        ? note.title
-        : `${note.title} ${note.preview} ${note.bodyParagraphs.join(' ')}`;
+      const bodyText =
+        note.isLocked && !unlockedIds[note.id]
+          ? note.title
+          : `${note.title} ${note.preview} ${note.bodyParagraphs.join(' ')}`;
       return bodyText.toLowerCase().includes(q);
     });
   }, [activeFolder, searchQuery, unlockedIds]);
@@ -338,14 +356,22 @@ export default function Notes({ onClose }: NotesProps) {
       >
         <div className={showDivider ? 'pb-3 -mb-3 border-b border-[#e5e5ea]' : ''}>
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[15px] font-semibold text-[#1c1c1e] truncate">
-              {note.title}
-            </span>
+            <div className="flex items-center gap-2 min-w-0">
+              {note.authorAvatar && (
+                <img
+                  src={note.authorAvatar}
+                  alt=""
+                  className="w-5 h-5 rounded-full object-cover shrink-0"
+                />
+              )}
+              <span className="text-[15px] font-semibold text-[#1c1c1e] truncate">
+                {note.title}
+              </span>
+            </div>
             {note.isLocked && (
               <LockIcon
-                className={`w-3.5 h-3.5 shrink-0 ${
-                  isLocked ? 'text-[#8e8e93]' : 'text-[#d99b00]'
-                }`}
+                className={`w-3.5 h-3.5 shrink-0 ${isLocked ? 'text-[#8e8e93]' : 'text-[#d99b00]'
+                  }`}
               />
             )}
           </div>
@@ -363,7 +389,6 @@ export default function Notes({ onClose }: NotesProps) {
   return (
     <div className="relative w-full h-full bg-[#f2f2f7] text-[#1c1c1e] overflow-hidden select-none flex flex-col font-sans">
       <AnimatePresence mode="popLayout" initial={false}>
-        {/* VIEW 1: FOLDERS */}
         {view === 'folders' && (
           <motion.div
             key="folders-view"
@@ -373,7 +398,6 @@ export default function Notes({ onClose }: NotesProps) {
             transition={slideTransition}
             className="absolute inset-0 flex flex-col bg-[#f2f2f7]"
           >
-            {/* Top Bar */}
             <div className="flex items-center justify-between px-4 pt-3 pb-1">
               <div className="w-10">
                 {onClose && (
@@ -422,11 +446,7 @@ export default function Notes({ onClose }: NotesProps) {
                       )}
                       <span className="text-[16px] text-[#1c1c1e]">{row.label}</span>
                     </div>
-                    <div
-                      className={`flex items-center gap-2 ${
-                        idx < arr.length - 1 ? '' : ''
-                      }`}
-                    >
+                    <div className={`flex items-center gap-2 ${idx < arr.length - 1 ? '' : ''}`}>
                       <span className="text-[15px] text-[#8e8e93] tabular-nums">{row.count}</span>
                       <ChevronRightIcon className="w-4 h-4 text-[#c7c7cc]" />
                     </div>
@@ -435,7 +455,6 @@ export default function Notes({ onClose }: NotesProps) {
               </div>
             </div>
 
-            {/* Bottom Toolbar */}
             <div className="shrink-0 h-12 px-5 bg-[#f2f2f7]/90 backdrop-blur-md border-t border-[#d1d1d6]/60 flex items-center justify-between">
               <button
                 type="button"
@@ -460,7 +479,6 @@ export default function Notes({ onClose }: NotesProps) {
           </motion.div>
         )}
 
-        {/* VIEW 2: NOTES LIST (DEFAULT) */}
         {view === 'list' && (
           <motion.div
             key="list-view"
@@ -470,7 +488,6 @@ export default function Notes({ onClose }: NotesProps) {
             transition={slideTransition}
             className="absolute inset-0 flex flex-col bg-[#f2f2f7]"
           >
-            {/* Top Bar */}
             <div className="flex items-center justify-between px-3 pt-3 pb-1">
               <button
                 type="button"
@@ -496,7 +513,6 @@ export default function Notes({ onClose }: NotesProps) {
                 {folderTitle}
               </h1>
 
-              {/* Search Bar */}
               <div className="relative mb-5">
                 <SearchIcon className="w-4 h-4 text-[#8e8e93] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
@@ -556,7 +572,6 @@ export default function Notes({ onClose }: NotesProps) {
               )}
             </div>
 
-            {/* Sticky Bottom Bar */}
             <div className="shrink-0 h-12 px-5 bg-[#f2f2f7]/95 backdrop-blur-md border-t border-[#d1d1d6]/60 flex items-center justify-between">
               <div className="w-5" />
               <span className="text-[12px] text-[#3c3c43] font-medium tabular-nums">
@@ -564,7 +579,7 @@ export default function Notes({ onClose }: NotesProps) {
               </span>
               <button
                 type="button"
-                onClick={() => handleOpenNote('note-tonight-checklist')}
+                onClick={() => handleOpenNote('note-before-midnight')}
                 className="text-[#d99b00] active:scale-95 transition-transform"
                 aria-label="New Note"
               >
@@ -574,7 +589,6 @@ export default function Notes({ onClose }: NotesProps) {
           </motion.div>
         )}
 
-        {/* VIEW 3: NOTE DETAIL / READER */}
         {view === 'detail' && selectedNote && (
           <motion.div
             key={`detail-${selectedNote.id}`}
@@ -584,7 +598,6 @@ export default function Notes({ onClose }: NotesProps) {
             transition={slideTransition}
             className="absolute inset-0 flex flex-col bg-white"
           >
-            {/* Top Bar */}
             <div className="shrink-0 flex items-center justify-between px-3 pt-3 pb-2 border-b border-[#f2f2f7]">
               <button
                 type="button"
@@ -614,7 +627,6 @@ export default function Notes({ onClose }: NotesProps) {
               </div>
             </div>
 
-            {/* Locked State Overlay */}
             {isSelectedLocked ? (
               <div className="flex-1 flex flex-col items-center justify-center px-6 text-center bg-[#f2f2f7]/40">
                 <div className="w-16 h-16 rounded-2xl bg-[#f2f2f7] flex items-center justify-center mb-4 shadow-sm">
@@ -640,15 +652,38 @@ export default function Notes({ onClose }: NotesProps) {
                 )}
               </div>
             ) : (
-              /* Unlocked Note Reader */
               <div className={`flex-1 px-5 pt-4 pb-10 bg-white ${scrollbarHideClass}`}>
                 <p className="text-center text-[12px] text-[#8e8e93] mb-4 tabular-nums">
                   {selectedNote.fullDateLabel}
                 </p>
 
-                <h1 className="text-[24px] font-bold tracking-tight text-[#1c1c1e] mb-3 leading-tight">
-                  {selectedNote.title}
-                </h1>
+                <div className="flex items-center gap-2.5 mb-3">
+                  {selectedNote.authorAvatar && (
+                    <img
+                      src={selectedNote.authorAvatar}
+                      alt=""
+                      className="w-7 h-7 rounded-full object-cover shrink-0"
+                    />
+                  )}
+                  <h1 className="text-[24px] font-bold tracking-tight text-[#1c1c1e] leading-tight">
+                    {selectedNote.title}
+                  </h1>
+                </div>
+
+                {selectedNote.attachment && (
+                  <figure className="mb-4 rounded-xl overflow-hidden border border-[#e5e5ea] bg-[#f2f2f7]">
+                    <img
+                      src={selectedNote.attachment.src}
+                      alt={selectedNote.attachment.alt}
+                      className="w-full h-40 object-cover"
+                    />
+                    {selectedNote.attachment.caption && (
+                      <figcaption className="px-3 py-1.5 text-[11px] text-[#8e8e93]">
+                        {selectedNote.attachment.caption}
+                      </figcaption>
+                    )}
+                  </figure>
+                )}
 
                 <div className="space-y-3 text-[15px] leading-relaxed text-[#2c2c2e]">
                   {selectedNote.bodyParagraphs.map((para, idx) => (
@@ -668,18 +703,16 @@ export default function Notes({ onClose }: NotesProps) {
                           className="w-full flex items-start gap-3 text-left active:scale-[0.99] transition-transform"
                         >
                           <span
-                            className={`mt-0.5 w-5 h-5 rounded-full flex items-center justify-center shrink-0 border transition-colors ${
-                              isChecked
-                                ? 'bg-[#d99b00] border-[#d99b00] text-white'
-                                : 'border-[#c7c7cc] bg-white'
-                            }`}
+                            className={`mt-0.5 w-5 h-5 rounded-full flex items-center justify-center shrink-0 border transition-colors ${isChecked
+                              ? 'bg-[#d99b00] border-[#d99b00] text-white'
+                              : 'border-[#c7c7cc] bg-white'
+                              }`}
                           >
                             {isChecked && <CheckmarkIcon className="w-3 h-3" />}
                           </span>
                           <span
-                            className={`text-[15px] leading-snug transition-colors ${
-                              isChecked ? 'line-through text-[#8e8e93]' : 'text-[#1c1c1e]'
-                            }`}
+                            className={`text-[15px] leading-snug transition-colors ${isChecked ? 'line-through text-[#8e8e93]' : 'text-[#1c1c1e]'
+                              }`}
                           >
                             {item.text}
                           </span>
@@ -691,11 +724,10 @@ export default function Notes({ onClose }: NotesProps) {
               </div>
             )}
 
-            {/* Detail Bottom Toolbar */}
             <div className="shrink-0 h-12 px-6 bg-[#f2f2f7]/90 backdrop-blur-md border-t border-[#d1d1d6]/60 flex items-center justify-between text-[#d99b00]">
               <button
                 type="button"
-                onClick={() => handleOpenNote('note-tonight-checklist')}
+                onClick={() => handleOpenNote('note-before-midnight')}
                 className="active:scale-95 transition-transform"
                 aria-label="Checklist"
               >
@@ -727,7 +759,6 @@ export default function Notes({ onClose }: NotesProps) {
               </button>
             </div>
 
-            {/* Subtle Share Toast */}
             <AnimatePresence>
               {shareToast && (
                 <motion.div
@@ -741,7 +772,6 @@ export default function Notes({ onClose }: NotesProps) {
               )}
             </AnimatePresence>
 
-            {/* 4-Digit Passcode Keypad Modal */}
             <AnimatePresence>
               {showPasscodeModal && (
                 <motion.div
@@ -783,20 +813,18 @@ export default function Notes({ onClose }: NotesProps) {
                         return (
                           <span
                             key={dot}
-                            className={`w-3.5 h-3.5 rounded-full border transition-colors ${
-                              passcodeError
-                                ? 'border-red-500 bg-red-500'
-                                : filled
+                            className={`w-3.5 h-3.5 rounded-full border transition-colors ${passcodeError
+                              ? 'border-red-500 bg-red-500'
+                              : filled
                                 ? 'border-[#d99b00] bg-[#d99b00]'
                                 : 'border-[#8e8e93] bg-transparent'
-                            }`}
+                              }`}
                           />
                         );
                       })}
                     </motion.div>
                   </div>
 
-                  {/* Numeric Keypad */}
                   <div className="grid grid-cols-3 gap-x-5 gap-y-3.5 max-w-[240px] mx-auto w-full pb-2">
                     {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((digit) => (
                       <button
