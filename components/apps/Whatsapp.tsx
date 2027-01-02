@@ -43,18 +43,40 @@ interface WAThread {
   replies?: WAReply[]; // canned replies, consumed one per message the reader sends
 }
 
+interface StatusSlide {
+  imageUrl: string; // full-portrait image
+  timeAgo: string; // shown in the viewer header, e.g. "45m"
+  caption?: string;
+}
+
+interface StatusEntry {
+  id: string;
+  name: string;
+  avatarUrl: string;
+  updatedAgo: string; // shown in the Status list, e.g. "45 minutes ago"
+  slides: StatusSlide[]; // one timeline segment per slide
+  viewed?: boolean; // true = starts in the "Viewed updates" section
+}
+
 const ME = "me";
 
 const WA_GREEN = "#1fa855";
 const WA_DARK_GREEN = "#0f8a4a";
+const WA_TEAL = "#00a884";
 const WA_BLUE = "#007aff";
+const READ_BLUE = "#53bdeb";
+const SENT_GRAY = "#8696a0";
 
-// ---- Mock data: swap these threads for your narrative content -------------
+// ---- Mock data: swap these arrays for your narrative content ----------------
 
 const avatar = (id: string) =>
   `https://images.unsplash.com/${id}?w=160&h=160&fit=crop&crop=faces&auto=format&q=80`;
+const statusPhoto = (id: string) =>
+  `https://images.unsplash.com/${id}?w=900&h=1600&fit=crop&auto=format&q=80`;
 
-const WHATSAPP_MOCKS: WAThread[] = [
+const MY_AVATAR_URL = avatar("photo-1472099645785-5658abf4ff4e");
+
+const CHAT_DATA: WAThread[] = [
   {
     id: "group-dageng",
     name: "Bagi Bagi Dageng 😹✌🏻",
@@ -141,6 +163,62 @@ const WHATSAPP_MOCKS: WAThread[] = [
   },
 ];
 
+// Each entry is one character's status. Add, remove or reorder slides freely:
+// the ring around the avatar and the viewer's timeline both adapt to the count.
+const STATUS_DATA: StatusEntry[] = [
+  {
+    id: "utami",
+    name: "Utami",
+    avatarUrl: avatar("photo-1438761681033-6461ffad8d80"),
+    updatedAgo: "45 minutes ago",
+    slides: [
+      { imageUrl: statusPhoto("photo-1518837695005-2083093ee35b"), timeAgo: "45m", caption: "met up early, it's freezing" },
+      { imageUrl: statusPhoto("photo-1470071459604-3b5ec3a7fe05"), timeAgo: "40m" },
+    ],
+  },
+  {
+    id: "agetta",
+    name: "Agetta",
+    avatarUrl: avatar("photo-1500648767791-00dcc994a43e"),
+    updatedAgo: "1 hour ago",
+    slides: [
+      { imageUrl: statusPhoto("photo-1469474968028-56623f02e42e"), timeAgo: "1h", caption: "some things are better left unsent" },
+      { imageUrl: statusPhoto("photo-1472214103451-9374bd1c798e"), timeAgo: "1h" },
+      { imageUrl: statusPhoto("photo-1506744038136-46273834b3fb"), timeAgo: "58m" },
+    ],
+  },
+  {
+    id: "nora",
+    name: "Nora",
+    avatarUrl: avatar("photo-1494790108377-be9c29b29330"),
+    updatedAgo: "2 hours ago",
+    slides: [
+      { imageUrl: statusPhoto("photo-1476514525535-07fb3b4ae5f1"), timeAgo: "2h", caption: "285 days left 🩷" },
+      { imageUrl: statusPhoto("photo-1475924156734-496f6cac6ec1"), timeAgo: "2h" },
+    ],
+  },
+  {
+    id: "mika",
+    name: "Mika",
+    avatarUrl: avatar("photo-1517841905240-472988babdf9"),
+    updatedAgo: "Today, 7:12 AM",
+    slides: [
+      { imageUrl: statusPhoto("photo-1501785888041-af3ef285b470"), timeAgo: "3h" },
+      { imageUrl: statusPhoto("photo-1500530855697-b586d89ba3ee"), timeAgo: "3h", caption: "not late this time" },
+    ],
+  },
+  {
+    id: "mama",
+    name: "Mama",
+    avatarUrl: avatar("photo-1544005313-94ddf0286df2"),
+    updatedAgo: "Yesterday, 9:30 PM",
+    viewed: true,
+    slides: [
+      { imageUrl: statusPhoto("photo-1490750967868-88aa4486c946"), timeAgo: "14h", caption: "Selamat malam semua 🌸" },
+    ],
+  },
+];
+
 // ---- Shared constants and helpers ------------------------------------------
 
 const NO_SCROLLBAR_CLASS = "[&::-webkit-scrollbar]:hidden";
@@ -184,7 +262,15 @@ function getPreview(thread: WAThread) {
 function ChevronLeftIcon({ size = 24 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path d="M15 4.5L7.5 12 15 19.5" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M15 4.5 7.5 12 15 19.5" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+function ChevronUpIcon({ size = 18 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M5 15.5 12 8.5l7 7" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
@@ -193,7 +279,7 @@ function CameraIcon({ size = 24 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
       <path
-        d="M3 8.5A2.5 2.5 0 015.5 6h2.2l1.2-1.8A1.5 1.5 0 0110.150 3.500h3.700a1.500 1.500 0 011.250.7L16.300 6h2.200A2.500 2.500 0 0121 8.500v9a2.500 2.500 0 01-2.500 2.500h-13A2.500 2.500 0 013 17.500v-9z"
+        d="M3 8.5A2.5 2.5 0 0 1 5.5 6h2.2l1.2-1.8A1.5 1.5 0 0 1 10.15 3.5h3.7a1.5 1.5 0 0 1 1.25.7L16.3 6h2.2A2.5 2.5 0 0 1 21 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5v-9z"
         stroke="currentColor"
         strokeWidth="1.8"
         strokeLinejoin="round"
@@ -207,7 +293,31 @@ function NewChatIcon({ size = 30 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 30 30" fill="none" aria-hidden="true">
       <circle cx="15" cy="15" r="15" fill={WA_GREEN} />
-      <path d="M15 8.500v13M8.500 15h13" stroke="white" strokeWidth="2.400" strokeLinecap="round" />
+      <path d="M15 8.5v13M8.5 15h13" stroke="white" strokeWidth="2.4" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function PencilIcon({ size = 20 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path
+        d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17l-1 3zM14.5 7.5l3 3"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function MenuDotsIcon({ size = 20 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <circle cx="5.5" cy="12" r="1.8" />
+      <circle cx="12" cy="12" r="1.8" />
+      <circle cx="18.5" cy="12" r="1.8" />
     </svg>
   );
 }
@@ -215,8 +325,16 @@ function NewChatIcon({ size = 30 }: { size?: number }) {
 function SearchIcon({ size = 16 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <circle cx="11" cy="11" r="7.500" stroke="currentColor" strokeWidth="2.200" />
-      <path d="M20.500 20.500l-4.200-4.200" stroke="currentColor" strokeWidth="2.200" strokeLinecap="round" />
+      <circle cx="11" cy="11" r="7.5" stroke="currentColor" strokeWidth="2.2" />
+      <path d="m20.5 20.5-4.2-4.2" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function CloseIcon({ size = 22 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M5 5l14 14M19 5 5 19" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
     </svg>
   );
 }
@@ -224,19 +342,19 @@ function SearchIcon({ size = 16 }: { size?: number }) {
 function VideoIcon({ size = 26 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <rect x="2.500" y="6" width="13" height="12" rx="3" stroke="currentColor" strokeWidth="1.800" />
-      <path d="M15.500 10.500l5.200-3v9l-5.200-3" stroke="currentColor" strokeWidth="1.800" strokeLinejoin="round" />
+      <rect x="2.5" y="6" width="13" height="12" rx="3" stroke="currentColor" strokeWidth="1.8" />
+      <path d="m15.5 10.5 5.2-3v9l-5.2-3" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
     </svg>
   );
 }
 
-function PhoneIcon({ size = 24, filled = false }: { size?: number; filled?: boolean }) {
+function PhoneIcon({ size = 24 }: { size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill={filled ? "currentColor" : "none"} aria-hidden="true">
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
       <path
-        d="M22 16.920v3a2 2 0 01-2.180 2 19.790 19.790 0 01-8.630-3.070 19.500 19.500 0 01-6-6 19.790 19.790 0 01-3.070-8.670A2 2 0 014.110 2h3a2 2 0 012 1.720 12.840 12.840 0 00.700 2.810 2 2 0 01-.450 2.110L8.090 9.910a16 16 0 006 6l1.270-1.270a2 2 0 012.110-.450 12.840 12.840 0 002.810.700A2 2 0 0122 16.920z"
+        d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"
         stroke="currentColor"
-        strokeWidth="1.800"
+        strokeWidth="1.8"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
@@ -247,7 +365,7 @@ function PhoneIcon({ size = 24, filled = false }: { size?: number; filled?: bool
 function PlusIcon({ size = 26 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path d="M12 4.500v15M4.500 12h15" stroke="currentColor" strokeWidth="2.200" strokeLinecap="round" />
+      <path d="M12 4.5v15M4.5 12h15" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
     </svg>
   );
 }
@@ -255,8 +373,8 @@ function PlusIcon({ size = 26 }: { size?: number }) {
 function MicIcon({ size = 24 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <rect x="9" y="2.500" width="6" height="12" rx="3" stroke="currentColor" strokeWidth="1.800" />
-      <path d="M5 11.500a7 7 0 0014 0M12 18.500v3" stroke="currentColor" strokeWidth="1.800" strokeLinecap="round" />
+      <rect x="9" y="2.5" width="6" height="12" rx="3" stroke="currentColor" strokeWidth="1.8" />
+      <path d="M5 11.5a7 7 0 0 0 14 0M12 18.5v3" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
     </svg>
   );
 }
@@ -264,17 +382,23 @@ function MicIcon({ size = 24 }: { size?: number }) {
 function SendIcon({ size = 20 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="white" aria-hidden="true">
-      <path d="M3.400 20.400l17.450-7.480a1 1 0 000-1.840L3.400 3.600a.993.993 0 00-1.390.910L2 9.120c0 .500.370.930.870.990L17 12 2.870 13.880c-.500.070-.870.500-.870 1l.010 4.610c0 .710.730 1.200 1.390.910z" />
+      <path d="M2.01 21 23 12 2.01 3 2 10l15 2-15 2z" />
     </svg>
   );
 }
 
 function CheckIcon({ double, color }: { double: boolean; color: string }) {
   return (
-    <svg width={double ? 17 : 12} height="11" viewBox={double ? "0 0 17 11" : "0 0 12 11"} fill="none" aria-hidden="true">
-      <path d="M1 5.800l3.300 3.300L10.500 1.800" stroke={color} strokeWidth="1.500" strokeLinecap="round" strokeLinejoin="round" />
+    <svg
+      width={double ? 17 : 12}
+      height="11"
+      viewBox={double ? "0 0 17 11" : "0 0 12 11"}
+      fill="none"
+      aria-hidden="true"
+    >
+      <path d="m1 5.8 3.3 3.3L10.5 1.8" stroke={color} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
       {double && (
-        <path d="M6.600 8.300l.800.800L15.500 1.800" stroke={color} strokeWidth="1.500" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="m6.6 8.3.8.8L15.5 1.8" stroke={color} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
       )}
     </svg>
   );
@@ -283,8 +407,8 @@ function CheckIcon({ double, color }: { double: boolean; color: string }) {
 function LockIcon({ size = 11 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <rect x="4.500" y="10.500" width="15" height="10.500" rx="2.500" fill="currentColor" />
-      <path d="M8 10.500V7.500a4 4 0 018 0v3" stroke="currentColor" strokeWidth="2.200" strokeLinecap="round" />
+      <rect x="4.5" y="10.5" width="15" height="10.5" rx="2.5" fill="currentColor" />
+      <path d="M8 10.5v-3a4 4 0 0 1 8 0v3" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
     </svg>
   );
 }
@@ -292,8 +416,8 @@ function LockIcon({ size = 11 }: { size?: number }) {
 function UpdatesTabIcon({ size = 26 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <circle cx="12" cy="12" r="9.500" stroke="currentColor" strokeWidth="1.800" strokeDasharray="3.600 2.400" />
-      <circle cx="12" cy="12" r="4.200" fill="currentColor" />
+      <circle cx="12" cy="12" r="9.5" stroke="currentColor" strokeWidth="1.8" strokeDasharray="3.6 2.4" />
+      <circle cx="12" cy="12" r="4.2" fill="currentColor" />
     </svg>
   );
 }
@@ -301,12 +425,12 @@ function UpdatesTabIcon({ size = 26 }: { size?: number }) {
 function CommunitiesTabIcon({ size = 26 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <circle cx="12" cy="8" r="3.200" stroke="currentColor" strokeWidth="1.800" />
-      <path d="M6.200 20v-1.200a5.800 5.800 0 0111.600 0V20" stroke="currentColor" strokeWidth="1.800" strokeLinecap="round" />
-      <circle cx="4.800" cy="9.500" r="2.100" stroke="currentColor" strokeWidth="1.800" />
-      <path d="M1.600 17.200a3.800 3.800 0 013.400-3.700" stroke="currentColor" strokeWidth="1.800" strokeLinecap="round" />
-      <circle cx="19.200" cy="9.500" r="2.100" stroke="currentColor" strokeWidth="1.800" />
-      <path d="M22.400 17.200a3.800 3.800 0 00-3.400-3.700" stroke="currentColor" strokeWidth="1.800" strokeLinecap="round" />
+      <circle cx="12" cy="8" r="3.2" stroke="currentColor" strokeWidth="1.8" />
+      <path d="M6.2 20v-1.2a5.8 5.8 0 0 1 11.6 0V20" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+      <circle cx="4.8" cy="9.5" r="2.1" stroke="currentColor" strokeWidth="1.8" />
+      <path d="M1.6 17.2A3.8 3.8 0 0 1 5 13.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+      <circle cx="19.2" cy="9.5" r="2.1" stroke="currentColor" strokeWidth="1.8" />
+      <path d="M22.4 17.2A3.8 3.8 0 0 0 19 13.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
     </svg>
   );
 }
@@ -315,10 +439,10 @@ function ChatsTabIcon({ size = 26, active = false }: { size?: number; active?: b
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
       <path
-        d="M21 11.500a8.500 8.500 0 01-12.400 7.550L3 21l1.950-5.600A8.500 8.500 0 1121 11.500z"
+        d="M21 11.5a8.5 8.5 0 0 1-12.4 7.55L3 21l1.95-5.6A8.5 8.5 0 1 1 21 11.5z"
         fill={active ? "currentColor" : "none"}
         stroke="currentColor"
-        strokeWidth="1.800"
+        strokeWidth="1.8"
         strokeLinejoin="round"
       />
     </svg>
@@ -328,11 +452,11 @@ function ChatsTabIcon({ size = 26, active = false }: { size?: number; active?: b
 function SettingsTabIcon({ size = 26 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <circle cx="12" cy="12" r="3" stroke="currentColor" strokeWidth="1.800" />
+      <circle cx="12" cy="12" r="3" stroke="currentColor" strokeWidth="1.8" />
       <path
-        d="M19.400 15a1.650 1.650 0 00.330 1.820l.060.060a2 2 0 010 2.830 2 2 0 01-2.830 0l-.060-.060a1.650 1.650 0 00-1.820-.330 1.650 1.650 0 00-1 1.510V21a2 2 0 01-2 2 2 2 0 01-2-2v-.090A1.650 1.650 0 009 19.400a1.650 1.650 0 00-1.820.330l-.060.060a2 2 0 01-2.830 0 2 2 0 010-2.830l.060-.060a1.650 1.650 0 00.330-1.820 1.650 1.650 0 00-1.510-1H3a2 2 0 01-2-2 2 2 0 012-2h.090A1.650 1.650 0 004.600 9a1.650 1.650 0 00-.330-1.820l-.060-.060a2 2 0 010-2.830 2 2 0 012.830 0l.060.060a1.650 1.650 0 001.820.330H9a1.650 1.650 0 001-1.510V3a2 2 0 012-2 2 2 0 012 2v.090a1.650 1.650 0 001 1.510 1.650 1.650 0 001.820-.330l.060-.060a2 2 0 012.830 0 2 2 0 010 2.830l-.060.060a1.650 1.650 0 00-.330 1.820V9a1.650 1.650 0 001.510 1H21a2 2 0 012 2 2 2 0 01-2 2h-.090a1.650 1.650 0 00-1.510 1z"
+        d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"
         stroke="currentColor"
-        strokeWidth="1.600"
+        strokeWidth="1.6"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
@@ -465,7 +589,103 @@ function Keyboard({
   );
 }
 
-// ---- Chat list screen ------------------------------------------------------
+// ---- Bottom tab bar --------------------------------------------------------
+
+type TabId = "updates" | "calls" | "communities" | "chats" | "settings";
+
+function TabBar({
+  activeTab,
+  onSelect,
+  totalUnread,
+  hasUnviewedStatus,
+}: {
+  readonly activeTab: TabId;
+  readonly onSelect: (tab: TabId) => void;
+  readonly totalUnread: number;
+  readonly hasUnviewedStatus: boolean;
+}) {
+  const tabClass =
+    "relative flex-1 flex flex-col items-center gap-0.5 pt-2 active:scale-95 transition-all duration-100 cursor-pointer";
+  const colorFor = (id: TabId) => (activeTab === id ? WA_DARK_GREEN : "#737373");
+  const labelClass = (id: TabId) =>
+    cn("text-[10px]", activeTab === id ? "font-semibold" : "font-medium");
+
+  return (
+    <nav className="flex items-start px-1 pb-6 border-t border-black/10 bg-white/95 backdrop-blur-xl">
+      <button
+        onClick={() => onSelect("updates")}
+        className={tabClass}
+        style={{ color: colorFor("updates") }}
+        aria-label="Updates"
+        aria-current={activeTab === "updates" ? "page" : undefined}
+      >
+        <span className="relative">
+          <UpdatesTabIcon />
+          {hasUnviewedStatus && (
+            <span
+              className="absolute -top-0.5 -right-1 w-2.5 h-2.5 rounded-full border-2 border-white"
+              style={{ backgroundColor: WA_TEAL }}
+            />
+          )}
+        </span>
+        <span className={labelClass("updates")}>Updates</span>
+      </button>
+
+      <button
+        onClick={() => onSelect("calls")}
+        className={tabClass}
+        style={{ color: colorFor("calls") }}
+        aria-label="Calls"
+        aria-current={activeTab === "calls" ? "page" : undefined}
+      >
+        <PhoneIcon size={26} />
+        <span className={labelClass("calls")}>Calls</span>
+      </button>
+
+      <button
+        onClick={() => onSelect("communities")}
+        className={tabClass}
+        style={{ color: colorFor("communities") }}
+        aria-label="Communities"
+        aria-current={activeTab === "communities" ? "page" : undefined}
+      >
+        <CommunitiesTabIcon />
+        <span className={labelClass("communities")}>Communities</span>
+      </button>
+
+      <button
+        onClick={() => onSelect("chats")}
+        className={tabClass}
+        style={{ color: colorFor("chats") }}
+        aria-label="Chats"
+        aria-current={activeTab === "chats" ? "page" : undefined}
+      >
+        <span className="relative">
+          <ChatsTabIcon active={activeTab === "chats"} />
+          {totalUnread > 0 && (
+            <span className="absolute -top-1 -right-2.5 min-w-[17px] h-[17px] px-1 rounded-full bg-[#ff3b30] text-white text-[10.5px] font-semibold flex items-center justify-center">
+              {totalUnread}
+            </span>
+          )}
+        </span>
+        <span className={labelClass("chats")}>Chats</span>
+      </button>
+
+      <button
+        onClick={() => onSelect("settings")}
+        className={tabClass}
+        style={{ color: colorFor("settings") }}
+        aria-label="Settings"
+        aria-current={activeTab === "settings" ? "page" : undefined}
+      >
+        <SettingsTabIcon />
+        <span className={labelClass("settings")}>Settings</span>
+      </button>
+    </nav>
+  );
+}
+
+// ---- Chats tab -------------------------------------------------------------
 
 type ListFilter = "all" | "unread" | "groups";
 
@@ -475,90 +695,38 @@ const FILTERS: { id: ListFilter; label: string }[] = [
   { id: "groups", label: "Groups" },
 ];
 
-function TabBar({ totalUnread }: { readonly totalUnread: number }) {
-  const tab =
-    "relative flex-1 flex flex-col items-center gap-0.5 pt-2 active:scale-95 transition-all duration-100 cursor-pointer";
-
-  return (
-    <nav className="flex items-start px-1 pb-6 border-t border-black/10 bg-white/95 backdrop-blur-xl">
-      <button className={cn(tab, "text-neutral-500")} aria-label="Updates">
-        <UpdatesTabIcon />
-        <span className="text-[10px] font-medium">Updates</span>
-      </button>
-      <button className={cn(tab, "text-neutral-500")} aria-label="Calls">
-        <PhoneIcon size={26} />
-        <span className="text-[10px] font-medium">Calls</span>
-      </button>
-      <button className={cn(tab, "text-neutral-500")} aria-label="Communities">
-        <CommunitiesTabIcon />
-        <span className="text-[10px] font-medium">Communities</span>
-      </button>
-      <button className={cn(tab)} style={{ color: WA_DARK_GREEN }} aria-label="Chats" aria-current="page">
-        <span className="relative">
-          <ChatsTabIcon active />
-          {totalUnread > 0 && (
-            <span className="absolute -top-1 -right-2.5 min-w-[17px] h-[17px] px-1 rounded-full bg-[#ff3b30] text-white text-[10.5px] font-semibold flex items-center justify-center">
-              {totalUnread}
-            </span>
-          )}
-        </span>
-        <span className="text-[10px] font-semibold">Chats</span>
-      </button>
-      <button className={cn(tab, "text-neutral-500")} aria-label="Settings">
-        <SettingsTabIcon />
-        <span className="text-[10px] font-medium">Settings</span>
-      </button>
-    </nav>
-  );
-}
-
 function ChatListScreen({
   threads,
   typing,
   onOpen,
-  onClose,
+  onHeaderPointerDown,
 }: {
   readonly threads: WAThread[];
   readonly typing: { threadId: string; name: string } | null;
   readonly onOpen: (id: string) => void;
-  readonly onClose: () => void;
+  readonly onHeaderPointerDown: (e: React.PointerEvent) => void;
 }) {
   const [filter, setFilter] = useState<ListFilter>("all");
-  const dragControls = useDragControls();
 
   const visible = threads.filter((t) => {
     if (filter === "unread") return t.unread > 0;
     if (filter === "groups") return t.isGroup;
     return true;
   });
-  const totalUnread = threads.reduce((sum, t) => sum + t.unread, 0);
-
-  // Swipe-down-to-close is bound to the header only, so it never fights the
-  // list's own vertical scrolling.
-  const handleDragEnd = (
-    _: MouseEvent | TouchEvent | PointerEvent,
-    info: PanInfo
-  ) => {
-    if (info.offset.y > 110 || info.velocity.y > 600) onClose();
-  };
 
   const headerButton = "active:scale-95 transition-all duration-100 cursor-pointer";
 
   return (
     <motion.div
-      key="wa-list"
-      drag="y"
-      dragListener={false}
-      dragControls={dragControls}
-      dragConstraints={{ top: 0, bottom: 0 }}
-      dragElastic={0.12}
-      onDragEnd={handleDragEnd}
-      className="absolute inset-0 z-10 bg-white flex flex-col"
+      key="chats-tab"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.12 }}
+      className="absolute inset-0 bg-white flex flex-col"
     >
-      <StatusBar dark />
-
       <div
-        onPointerDown={(e) => dragControls.start(e)}
+        onPointerDown={onHeaderPointerDown}
         style={{ touchAction: "none" }}
         className="pt-12 px-4 pb-1 bg-white"
       >
@@ -578,10 +746,7 @@ function ChatListScreen({
         <h1 className="text-[32px] font-bold tracking-tight text-black leading-tight mt-1">Chats</h1>
       </div>
 
-      <div
-        className={cn("flex-1 overflow-y-auto", NO_SCROLLBAR_CLASS)}
-        style={NO_SCROLLBAR_STYLE}
-      >
+      <div className={cn("flex-1 overflow-y-auto", NO_SCROLLBAR_CLASS)} style={NO_SCROLLBAR_STYLE}>
         <div className="px-4 pt-1 pb-2">
           <div className="flex items-center gap-1.5 bg-[#efeff0] rounded-[10px] px-3 h-9 text-neutral-500">
             <SearchIcon />
@@ -643,7 +808,7 @@ function ChatListScreen({
                       <span className="shrink-0">
                         <CheckIcon
                           double={preview.status !== "sent"}
-                          color={preview.status === "read" ? "#34b7f1" : "#8696a0"}
+                          color={preview.status === "read" ? READ_BLUE : SENT_GRAY}
                         />
                       </span>
                     )}
@@ -669,8 +834,364 @@ function ChatListScreen({
           );
         })}
       </div>
+    </motion.div>
+  );
+}
 
-      <TabBar totalUnread={totalUnread} />
+// ---- Updates (Status) tab ------------------------------------------------------
+
+// Avatar wrapped in a ring that is split into one segment per status slide,
+// teal while unseen and grey once viewed.
+function StatusRing({
+  avatarUrl,
+  alt,
+  segments,
+  viewed,
+  size = 58,
+}: {
+  readonly avatarUrl: string;
+  readonly alt: string;
+  readonly segments: number;
+  readonly viewed: boolean;
+  readonly size?: number;
+}) {
+  const stroke = 2.5;
+  const radius = (size - stroke) / 2;
+  const circumference = 2 * Math.PI * radius;
+  const gap = segments > 1 ? 4 : 0;
+  const dash = circumference / segments - gap;
+
+  return (
+    <div className="relative shrink-0" style={{ width: size, height: size }}>
+      <svg
+        width={size}
+        height={size}
+        className="absolute inset-0 -rotate-90"
+        aria-hidden="true"
+      >
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={radius}
+          fill="none"
+          stroke={viewed ? "#c4c8cc" : WA_TEAL}
+          strokeWidth={stroke}
+          strokeDasharray={segments > 1 ? `${dash} ${gap}` : undefined}
+        />
+      </svg>
+      <img
+        src={avatarUrl}
+        alt={alt}
+        className="absolute rounded-full object-cover bg-neutral-200"
+        style={{ inset: stroke + 3 }}
+      />
+    </div>
+  );
+}
+
+function StatusRow({
+  entry,
+  viewed,
+  onOpen,
+}: {
+  readonly entry: StatusEntry;
+  readonly viewed: boolean;
+  readonly onOpen: () => void;
+}) {
+  return (
+    <button
+      onClick={onOpen}
+      className="w-full flex items-center gap-3 pl-4 active:bg-neutral-100 transition-colors duration-100 text-left cursor-pointer"
+    >
+      <StatusRing
+        avatarUrl={entry.avatarUrl}
+        alt={entry.name}
+        segments={entry.slides.length}
+        viewed={viewed}
+      />
+      <div className="flex-1 min-w-0 py-3 pr-4 border-b border-black/5">
+        <div className="text-[16.5px] font-semibold text-black truncate">{entry.name}</div>
+        <div className="text-[14px] text-neutral-500 truncate">{entry.updatedAgo}</div>
+      </div>
+    </button>
+  );
+}
+
+function SectionLabel({ children }: { readonly children: string }) {
+  return (
+    <div className="px-4 pt-4 pb-1 text-[13px] font-semibold text-neutral-500">{children}</div>
+  );
+}
+
+function StatusScreen({
+  entries,
+  viewedMap,
+  onOpenStatus,
+  onHeaderPointerDown,
+}: {
+  readonly entries: StatusEntry[];
+  readonly viewedMap: Record<string, boolean>;
+  readonly onOpenStatus: (entry: StatusEntry) => void;
+  readonly onHeaderPointerDown: (e: React.PointerEvent) => void;
+}) {
+  const isViewed = (e: StatusEntry) => !!e.viewed || !!viewedMap[e.id];
+  const recent = entries.filter((e) => !isViewed(e));
+  const seen = entries.filter((e) => isViewed(e));
+
+  const headerButton = "active:scale-95 transition-all duration-100 cursor-pointer";
+
+  return (
+    <motion.div
+      key="updates-tab"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.12 }}
+      className="absolute inset-0 bg-white flex flex-col"
+    >
+      <div
+        onPointerDown={onHeaderPointerDown}
+        style={{ touchAction: "none" }}
+        className="pt-12 px-4 pb-1 bg-white"
+      >
+        <div className="flex items-center justify-between h-10">
+          <button
+            aria-label="Menu"
+            className={cn(
+              headerButton,
+              "w-8 h-8 rounded-full bg-[#efeff0] flex items-center justify-center text-[#262626]"
+            )}
+          >
+            <MenuDotsIcon />
+          </button>
+          <div className="flex items-center gap-4">
+            <button aria-label="Camera" className={cn(headerButton, "text-[#262626]")}>
+              <CameraIcon />
+            </button>
+            <button aria-label="New status" className={headerButton}>
+              <NewChatIcon />
+            </button>
+          </div>
+        </div>
+        <h1 className="text-[32px] font-bold tracking-tight text-black leading-tight mt-1">Updates</h1>
+      </div>
+
+      <div className={cn("flex-1 overflow-y-auto", NO_SCROLLBAR_CLASS)} style={NO_SCROLLBAR_STYLE}>
+        <div className="px-4 pt-1 pb-2">
+          <div className="flex items-center gap-1.5 bg-[#efeff0] rounded-[10px] px-3 h-9 text-neutral-500">
+            <SearchIcon />
+            <span className="text-[16px]">Search</span>
+          </div>
+        </div>
+
+        <h2 className="px-4 pt-2 pb-1 text-[22px] font-bold tracking-tight text-black">Status</h2>
+
+        {/* My status */}
+        <div className="flex items-center gap-3 pl-4 pr-4 py-2">
+          <button
+            aria-label="Add status update"
+            className="relative shrink-0 active:scale-95 transition-all duration-100 cursor-pointer"
+          >
+            <img
+              src={MY_AVATAR_URL}
+              alt="My status"
+              className="w-[58px] h-[58px] rounded-full object-cover bg-neutral-200"
+            />
+            <span
+              className="absolute -bottom-0.5 -right-0.5 w-[22px] h-[22px] rounded-full border-2 border-white flex items-center justify-center text-white"
+              style={{ backgroundColor: WA_TEAL }}
+            >
+              <PlusIcon size={14} />
+            </span>
+          </button>
+          <div className="flex-1 min-w-0">
+            <div className="text-[16.5px] font-semibold text-black">My status</div>
+            <div className="text-[14px] text-neutral-500">Tap to add status update</div>
+          </div>
+          <button
+            aria-label="Take a photo"
+            className="w-9 h-9 rounded-full bg-[#efeff0] flex items-center justify-center text-[#262626] active:scale-95 transition-all duration-100 cursor-pointer"
+          >
+            <CameraIcon size={20} />
+          </button>
+          <button
+            aria-label="Write a text status"
+            className="w-9 h-9 rounded-full bg-[#efeff0] flex items-center justify-center text-[#262626] active:scale-95 transition-all duration-100 cursor-pointer"
+          >
+            <PencilIcon />
+          </button>
+        </div>
+
+        {recent.length > 0 && <SectionLabel>Recent updates</SectionLabel>}
+        {recent.map((e) => (
+          <StatusRow key={e.id} entry={e} viewed={false} onOpen={() => onOpenStatus(e)} />
+        ))}
+
+        {seen.length > 0 && <SectionLabel>Viewed updates</SectionLabel>}
+        {seen.map((e) => (
+          <StatusRow key={e.id} entry={e} viewed onOpen={() => onOpenStatus(e)} />
+        ))}
+
+        <div className="h-4" />
+      </div>
+    </motion.div>
+  );
+}
+
+// ---- Full-screen status viewer ----------------------------------------------------
+// Full-bleed portrait image, segmented timeline, header with close button and
+// tap zones (left = back, right = forward). Slides advance on their own after
+// STATUS_DURATION_SECONDS, and the last slide closes the viewer.
+
+const STATUS_DURATION_SECONDS = 5;
+const PROGRESS_TICK_MS = 50;
+
+function StatusViewer({
+  entry,
+  slideIndex,
+  onSlideChange,
+  onClose,
+}: {
+  readonly entry: StatusEntry;
+  readonly slideIndex: number;
+  readonly onSlideChange: (index: number) => void;
+  readonly onClose: () => void;
+}) {
+  const slide = entry.slides[slideIndex];
+  const [progress, setProgress] = useState(0); // 0..1 for the current slide
+  const isLastSlide = slideIndex >= entry.slides.length - 1;
+
+  const goNext = () => {
+    if (isLastSlide) onClose();
+    else onSlideChange(slideIndex + 1);
+  };
+
+  const goPrev = () => {
+    if (slideIndex > 0) onSlideChange(slideIndex - 1);
+    else setProgress(0); // already on the first slide: restart it
+  };
+
+  // The progress effect below must always call the latest goNext
+  const goNextRef = useRef(goNext);
+  goNextRef.current = goNext;
+
+  useEffect(() => {
+    setProgress(0);
+  }, [entry.id, slideIndex]);
+
+  useEffect(() => {
+    const id = setInterval(() => {
+      setProgress((p) => Math.min(1, p + PROGRESS_TICK_MS / (STATUS_DURATION_SECONDS * 1000)));
+    }, PROGRESS_TICK_MS);
+    return () => clearInterval(id);
+  }, [entry.id, slideIndex]);
+
+  useEffect(() => {
+    if (progress >= 1) goNextRef.current();
+  }, [progress]);
+
+  const handleDragEnd = (
+    _: MouseEvent | TouchEvent | PointerEvent,
+    info: PanInfo
+  ) => {
+    if (info.offset.y > 100 || info.velocity.y > 600) onClose();
+  };
+
+  if (!slide) return null;
+
+  return (
+    <motion.div
+      key={`status-${entry.id}`}
+      initial={{ opacity: 0, scale: 0.94 }}
+      animate={{ opacity: 1, scale: 1 }}
+      exit={{ opacity: 0, scale: 0.94 }}
+      transition={{ duration: 0.2 }}
+      drag="y"
+      dragConstraints={{ top: 0, bottom: 0 }}
+      dragElastic={0.15}
+      onDragEnd={handleDragEnd}
+      className="absolute inset-0 z-40 bg-black overflow-hidden"
+    >
+      <img
+        key={slide.imageUrl}
+        src={slide.imageUrl}
+        alt=""
+        draggable={false}
+        className="absolute inset-0 w-full h-full object-cover select-none"
+      />
+
+      {/* Legibility gradients behind the top bar and the caption */}
+      <div className="absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-black/60 to-transparent pointer-events-none" />
+      <div className="absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-black/65 to-transparent pointer-events-none" />
+
+      <StatusBar />
+
+      {/* Tap zones sit between the top bar and the bottom area so they never
+          cover the close button */}
+      <div className="absolute inset-x-0 top-[120px] bottom-[96px] z-10 flex">
+        <button
+          onClick={goPrev}
+          aria-label="Previous status"
+          className="w-1/3 h-full cursor-pointer"
+        />
+        <button
+          onClick={goNext}
+          aria-label={isLastSlide ? "Close status" : "Next status"}
+          className="flex-1 h-full cursor-pointer"
+        />
+      </div>
+
+      {/* Top: segmented timeline + header */}
+      <div className="absolute inset-x-0 top-0 z-20 pt-12">
+        <div className="px-2 flex gap-1">
+          {entry.slides.map((s, i) => {
+            let fill = 0;
+            if (i < slideIndex) fill = 1;
+            else if (i === slideIndex) fill = progress;
+            return (
+              <div
+                key={s.imageUrl}
+                className="flex-1 h-[2.5px] rounded-full bg-white/35 overflow-hidden"
+              >
+                <div className="h-full bg-white" style={{ width: `${fill * 100}%` }} />
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="flex items-center gap-2.5 px-3 pt-3">
+          <img
+            src={entry.avatarUrl}
+            alt={entry.name}
+            className="w-9 h-9 rounded-full object-cover bg-neutral-800"
+          />
+          <div className="flex flex-col leading-tight">
+            <span className="text-white text-[15px] font-semibold">{entry.name}</span>
+            <span className="text-white/75 text-[12.5px]">{slide.timeAgo}</span>
+          </div>
+          <div className="flex-1" />
+          <button
+            onClick={onClose}
+            aria-label="Close status"
+            className="text-white p-1.5 active:scale-95 transition-all duration-100 cursor-pointer"
+          >
+            <CloseIcon />
+          </button>
+        </div>
+      </div>
+
+      {/* Bottom: caption and reply hint */}
+      <div className="absolute inset-x-0 bottom-0 z-20 pb-7 px-6 flex flex-col items-center gap-3">
+        {slide.caption && (
+          <p className="text-white text-[16px] text-center leading-snug drop-shadow">
+            {slide.caption}
+          </p>
+        )}
+        <button className="flex flex-col items-center text-white/90 active:scale-95 transition-all duration-100 cursor-pointer">
+          <ChevronUpIcon />
+          <span className="text-[13px] font-medium">Reply</span>
+        </button>
+      </div>
     </motion.div>
   );
 }
@@ -712,7 +1233,7 @@ function MessageBubble({
         )}
       >
         {senderName && (
-          <div className="text-[13px] font-semibold leading-tight mb-0.5" style={{ color: senderColor }}>
+          <div className="text-[13px] font-bold leading-tight mb-0.5" style={{ color: senderColor }}>
             {senderName}
           </div>
         )}
@@ -729,7 +1250,7 @@ function MessageBubble({
           {isOutgoing && (
             <CheckIcon
               double={status !== "sent"}
-              color={status === "read" ? "#34b7f1" : "#8696a0"}
+              color={status === "read" ? READ_BLUE : SENT_GRAY}
             />
           )}
         </span>
@@ -832,7 +1353,7 @@ function ChatRoomScreen({
       <div
         ref={scrollRef}
         onClick={() => keyboardOpen && setKeyboardOpen(false)}
-        className={cn("flex-1 min-h-0 overflow-y-auto px-3 py-2", NO_SCROLLBAR_CLASS)}
+        className={cn("flex-1 min-h-0 overflow-y-auto px-3 py-2 bg-[#efeae2]", NO_SCROLLBAR_CLASS)}
         style={{ ...WALLPAPER_STYLE, ...NO_SCROLLBAR_STYLE }}
       >
         <div className="flex justify-center mb-2">
@@ -956,15 +1477,23 @@ function ChatRoomScreen({
 export default function WhatsAppApp() {
   const closeApp = usePhoneStore((s) => s.closeApp);
 
-  const [threads, setThreads] = useState<WAThread[]>(WHATSAPP_MOCKS);
+  const [tab, setTab] = useState<TabId>("chats");
+  const [threads, setThreads] = useState<WAThread[]>(CHAT_DATA);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
   const [keyboardOpen, setKeyboardOpen] = useState(false);
   const [typing, setTyping] = useState<{ threadId: string; name: string } | null>(null);
 
+  // Status viewer state: which character's status is open (null = closed)
+  // and which of their slides is showing
+  const [viewedStatuses, setViewedStatuses] = useState<Record<string, boolean>>({});
+  const [activeStatus, setActiveStatus] = useState<StatusEntry | null>(null);
+  const [activeSlideIndex, setActiveSlideIndex] = useState(0);
+
   const activeChatRef = useRef<string | null>(null);
   const replyCursor = useRef<Record<string, number>>({});
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const dragControls = useDragControls();
 
   useEffect(() => {
     return () => timers.current.forEach(clearTimeout);
@@ -975,6 +1504,8 @@ export default function WhatsAppApp() {
   };
 
   const activeThread = threads.find((t) => t.id === activeId) ?? null;
+  const totalUnread = threads.reduce((sum, t) => sum + t.unread, 0);
+  const hasUnviewedStatus = STATUS_DATA.some((s) => !s.viewed && !viewedStatuses[s.id]);
 
   const openThread = (id: string) => {
     activeChatRef.current = id;
@@ -988,6 +1519,14 @@ export default function WhatsAppApp() {
     setActiveId(null);
     setKeyboardOpen(false);
   };
+
+  const openStatus = (entry: StatusEntry) => {
+    setActiveSlideIndex(0);
+    setActiveStatus(entry);
+    setViewedStatuses((prev) => ({ ...prev, [entry.id]: true }));
+  };
+
+  const closeStatus = () => setActiveStatus(null);
 
   // Adds a message to a thread and moves that thread to the top of the list,
   // like the real app does when a conversation gets new activity.
@@ -1061,9 +1600,62 @@ export default function WhatsAppApp() {
     }
   };
 
+  // Swipe-down-to-close is bound to each tab's header only, so it never
+  // fights the lists' own vertical scrolling.
+  const handleShellDragEnd = (
+    _: MouseEvent | TouchEvent | PointerEvent,
+    info: PanInfo
+  ) => {
+    if (info.offset.y > 110 || info.velocity.y > 600) closeApp();
+  };
+
+  const startHeaderDrag = (e: React.PointerEvent) => dragControls.start(e);
+
   return (
     <div className="absolute inset-0 bg-white overflow-hidden">
-      <ChatListScreen threads={threads} typing={typing} onOpen={openThread} onClose={closeApp} />
+      {/* Main shell: status bar, the active tab, and the shared tab bar */}
+      <motion.div
+        drag="y"
+        dragListener={false}
+        dragControls={dragControls}
+        dragConstraints={{ top: 0, bottom: 0 }}
+        dragElastic={0.12}
+        onDragEnd={handleShellDragEnd}
+        className="absolute inset-0 z-10 bg-white flex flex-col"
+      >
+        <StatusBar dark />
+
+        <div className="relative flex-1 min-h-0">
+          <AnimatePresence mode="wait" initial={false}>
+            {tab === "updates" ? (
+              <StatusScreen
+                key="updates"
+                entries={STATUS_DATA}
+                viewedMap={viewedStatuses}
+                onOpenStatus={openStatus}
+                onHeaderPointerDown={startHeaderDrag}
+              />
+            ) : (
+              <ChatListScreen
+                key="chats"
+                threads={threads}
+                typing={typing}
+                onOpen={openThread}
+                onHeaderPointerDown={startHeaderDrag}
+              />
+            )}
+          </AnimatePresence>
+        </div>
+
+        <TabBar
+          activeTab={tab === "updates" ? "updates" : "chats"}
+          onSelect={(next) => {
+            if (next === "updates" || next === "chats") setTab(next);
+          }}
+          totalUnread={totalUnread}
+          hasUnviewedStatus={hasUnviewedStatus}
+        />
+      </motion.div>
 
       <AnimatePresence>
         {activeThread && (
@@ -1077,6 +1669,18 @@ export default function WhatsAppApp() {
             onBack={backToList}
             keyboardOpen={keyboardOpen}
             setKeyboardOpen={setKeyboardOpen}
+          />
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {activeStatus && (
+          <StatusViewer
+            key={activeStatus.id}
+            entry={activeStatus}
+            slideIndex={activeSlideIndex}
+            onSlideChange={setActiveSlideIndex}
+            onClose={closeStatus}
           />
         )}
       </AnimatePresence>
